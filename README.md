@@ -7,7 +7,7 @@
 This is an independent implementation of the paper by Guo et al. (IEEE TKDE, 2024). It is not the authors' code.
 
 > [!IMPORTANT]
-> **Reproduction status.** All paper components are implemented, several through documented reinterpretations. The repository has training curves (10% protocol) and one confusion matrix, but **no recorded precision, recall or F1 values**. No claim is made that the paper's results are reproduced. The implementation also trains in **micro-batches of 2 documents**, which changes how some paper components are computed (see [Deviations](#implementation-decisions-and-deviations)).
+> **Reproduction status.** All paper components are implemented, several through documented reinterpretations. Training curves (10% protocol) and one confusion matrix are shown below. Precision, recall and F1 in `results/` have **not yet been transcribed into or checked against this README**. No claim is made that the paper's results are reproduced. The implementation also trains in **micro-batches of 2 documents**, which changes how some paper components are computed (see [Deviations](#implementation-decisions-and-deviations)).
 
 ## Contents
 
@@ -42,44 +42,19 @@ Document key information extraction (DKIE) normally needs many labelled document
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    L[Labelled documents] -->|Synonym Replacement| SL[Student]
-    U[Unlabelled documents] -->|Synonym Replacement: weak| T[EMA Teacher, no gradient]
-    U -->|Random Insertion: strong| SS[Student]
+### Original framework (from the paper)
 
-    SL --> PL[Labelled predictions P]
-    PL --> LSUP[Supervised loss L_sup]
-    PL --> Q[(Per-class momentum queue)]
+![Fig. 2 of Guo et al.: the PLBR framework with the SMBR module and DBAA mechanism](docs/paper_fig2_framework.png)
 
-    T --> PW[Weak probabilities Pw]
-    T --> HW[Weak projections Hw]
-    SS --> PS[Strong probabilities Ps]
-    SS --> HS[Strong projections Hs]
+*Reproduced from Fig. 2 of P. Guo et al., "PLBR: A Semi-Supervised Document Key Information Extraction via Pseudo-Labeling Bias Rectification," IEEE TKDE, vol. 36, no. 12, 2024, [doi:10.1109/TKDE.2024.3443928](https://doi.org/10.1109/TKDE.2024.3443928). © 2024 IEEE. This figure is not part of this repository's own work or licence.*
 
-    PL --> SMBR[SMBR]
-    PW --> SMBR
-    PS --> SMBR
-    SMBR --> LG[Guided pseudo-labels L']
-    LG --> LUN[Unsupervised loss L_un]
-    PS --> LUN
+The figure shows the method as the paper presents it. The diagram below shows what this code does.
 
-    Q --> INTRA[Intra-class branch]
-    PS --> INTRA
-    PW -. logged only .-> INTRA
-    HW --> INTER[Inter-class branch]
-    HS --> INTER
+### This implementation
 
-    LSUP --> TOTAL[L_total = L_sup + L_un + 0.2 × L_dbaa]
-    LUN --> TOTAL
-    INTRA --> TOTAL
-    INTER --> TOTAL
+![Training step as implemented in the notebook: inputs, student and EMA teacher, SMBR, the four losses and the update](docs/plbr_architecture.svg)
 
-    TOTAL -->|backpropagation| STU[Update student weights]
-    STU -->|EMA| T
-```
-
-The two "Student" nodes are the same network with shared weights.
+*One training step of the `full` configuration, drawn from the notebook's `train()` function. Steps 2–4 and the loss sum repeat for each micro-batch of 2 documents, and gradients accumulate until step 6. The teacher is also EMA-updated once per optimizer step, as shown in step 6.*
 
 ---
 
@@ -262,7 +237,7 @@ The 5% set is a subset of the 10% set for the same seed, and all ablations share
 ### Expected directory layout
 
 ```text
-dataset/
+dataset/funsd/
 ├── training_data/
 │   ├── annotations/    # *.json
 │   └── images/         # *.png
@@ -271,7 +246,20 @@ dataset/
     └── images/
 ```
 
-The notebook searches `/kaggle/input/` for this layout and downloads FUNSD if it is not found. Please follow the dataset's terms of use. FUNSD is not redistributed here.
+### Obtaining the data and redistribution
+
+The dataset is **not distributed with this repository**. Download it from the [official FUNSD page](https://guillaumejaume.github.io/FUNSD/) and accept its [terms of use](https://guillaumejaume.github.io/FUNSD/work/):
+
+- Use is limited to non-commercial, research and educational purposes.
+- Licensees must be at least 18.
+- The images come from RVL-CDIP and are subject to copyright. The terms make users responsible for any clearances needed.
+- The terms reviewed for this README grant no explicit right to redistribute the files.
+
+On Kaggle, the notebook looks for the data under `/kaggle/input/`. If it is not found there or in the work directory, the notebook downloads it. It does **not** search `dataset/funsd/` in this repository. To use a local copy, change the data-loading cell:
+
+```python
+DATA_ROOT = "../dataset/funsd"   # relative to notebooks/
+```
 
 ---
 
@@ -280,21 +268,38 @@ The notebook searches `/kaggle/input/` for this layout and downloads FUNSD if it
 ```text
 PLBR-FUNSD/
 ├── README.md
-├── plbr-bros_final_code.ipynb
-├── assets/
-│   ├── loss_curves_10pct.png
-│   └── confusion_matrix_full_10pct.png
-└── docs/
-    └── PLBR-on-FUNSD-implementation-report.pdf
+├── .gitignore
+├── dataset/funsd/                  # local only, not committed
+│   ├── training_data/
+│   └── testing_data/
+│       ├── annotations/
+│       └── images/
+├── docs/
+│   ├── plbr_architecture.svg
+│   └── paper_fig2_framework.png
+├── notebooks/
+│   └── PLBR_FUNSD_Implementation.ipynb
+├── paper/
+│   └── PLBR_Implementation_Report.pdf
+└── results/
+    ├── experiments/                # per-run experiment outputs
+    ├── figures/
+    │   ├── __results___38_0.png    # loss curves, 10%
+    │   └── __results___39_2.png    # confusion matrix, full, 10%
+    ├── splits/
+    │   ├── split_5pct_seed1.json
+    │   └── split_10pct_seed1.json
+    └── results_summary.csv
 ```
 
-Running the notebook generates these outputs (not committed):
+`paper/` holds the implementation report, not the published paper.
+
+The notebook writes new outputs to `/kaggle/working/` (or `./work/` elsewhere), not to `results/`:
 
 ```text
-/kaggle/working/            # ./work when run outside Kaggle
-├── funsd/                  # only if downloaded
+work/
 ├── splits/split_<ratio>pct_seed<seed>.json
-├── ckpt/<tag>/last.pt      # deleted by the run cell once a run finishes
+├── ckpt/<tag>/last.pt              # deleted once a run finishes
 ├── results/<tag>.json
 └── results_summary.csv
 ```
@@ -327,7 +332,7 @@ The exact library versions of the training run were not recorded. The report's C
 
 ### Run on Kaggle (recommended)
 
-1. Upload `plbr-bros_final_code.ipynb`.
+1. Upload `notebooks/PLBR_FUNSD_Implementation.ipynb`.
 2. Enable a GPU and internet access in the notebook settings.
 3. Optionally attach the FUNSD dataset.
 4. Run all cells. The memory probe runs one micro-batch before training.
@@ -339,7 +344,7 @@ git clone https://github.com/<your-username>/PLBR-FUNSD.git
 cd PLBR-FUNSD
 python -m venv .venv && source .venv/bin/activate
 pip install torch transformers seqeval nltk numpy pandas matplotlib Pillow jupyter
-jupyter notebook plbr-bros_final_code.ipynb
+jupyter notebook notebooks/PLBR_FUNSD_Implementation.ipynb
 ```
 
 ### Controlling experiments
@@ -398,20 +403,20 @@ Ablation at 10% labelled data (Table III):
 
 ### Results from this implementation
 
-**Entity-level scores are not yet recorded.** The submitted notebook has no saved cell outputs, and no results file is included.
+**Entity-level scores are pending reconciliation.** The repository keeps them in [`results/results_summary.csv`](results/results_summary.csv) and [`results/experiments/`](results/experiments/). Those file contents were not available when this README was written, and the notebook has no saved cell outputs.
 
 | Run | 5% P / R / F1 | 10% P / R / F1 |
 |---|:-:|:-:|
-| `base` | not recorded | not recorded |
-| `smbr` | not recorded | not recorded |
-| `intra` | not recorded | not recorded |
-| `inter` | not recorded | not recorded |
-| `dbaa` | not recorded | not recorded |
-| `full` | not recorded | not recorded |
+| `base` | pending | pending |
+| `smbr` | pending | pending |
+| `intra` | pending | pending |
+| `inter` | pending | pending |
+| `dbaa` | pending | pending |
+| `full` | pending | pending |
 
 ### Training curves (10% protocol)
 
-![Total, unsupervised and DBAA losses over 80 epochs for six ablations](assets/loss_curves_10pct.png)
+![Total, unsupervised and DBAA losses over 80 epochs for six ablations](results/figures/__results___38_0.png)
 
 *Figure 1. Training losses from this implementation.*
 
@@ -423,7 +428,7 @@ These curves show optimisation behaviour only. Loss values **cannot be used to r
 
 ### Confusion matrix (`full`, 10% labelled)
 
-![Row-normalised confusion matrix for full PLBR at 10% labelled data](assets/confusion_matrix_full_10pct.png)
+![Row-normalised confusion matrix for full PLBR at 10% labelled data](results/figures/__results___39_2.png)
 
 *Figure 2. Word-level test confusion matrix from this implementation (single seed).*
 
@@ -482,7 +487,7 @@ The report (dated 22 December 2026) does not fully match the submitted notebook.
 | Report says | Notebook or figures show |
 |---|---|
 | Gradient accumulation is not used | `micro_batch = 2` with gradient accumulation |
-| Notebook is `plbr-funsd-bros.ipynb`, 42 cells | `plbr-bros_final_code.ipynb`, 44 cells |
+| Notebook is `plbr-funsd-bros.ipynb`, 42 cells | `PLBR_FUNSD_Implementation.ipynb` (supplied for this README as `plbr-bros_final_code.ipynb`), 44 cells |
 | Memory probe uses the 8 longest documents | It uses `micro_batch` (2) documents |
 | Never run at paper settings on a GPU | Figures show 80-epoch histories; hardware and run logs are not included |
 | Checkpoints remain under `ckpt/` | The run cell deletes them after each run |
@@ -493,7 +498,7 @@ The report's verification checks (BROS reference output, alignment tests, reduce
 
 ## Limitations
 
-- No recorded precision, recall or F1, so agreement with the paper is unknown.
+- Scores are not yet reconciled in this README, so agreement with the paper is not assessed.
 - Only seed 1 is configured, so there is no variance estimate.
 - Micro-batching changes the statistics used by SMBR and DBAA.
 - D1 is a reconstruction. The authors' actual code may differ.
@@ -505,7 +510,7 @@ The report's verification checks (BROS reference output, alignment tests, reduce
 
 ### Next steps
 
-1. Save `results_summary.csv` and the per-run JSON files, and fill in the results table.
+1. Check `results_summary.csv` against the per-run JSON files and fill in the results table.
 2. Run with `micro_batch=8`, or report micro-batch 2 as a separate variant.
 3. Add a soft-label control and seeds 2–5.
 4. Record library versions and GPU model.
