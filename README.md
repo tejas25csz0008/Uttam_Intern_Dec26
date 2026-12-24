@@ -50,11 +50,27 @@ _Reproduced from Fig. 2 of P. Guo et al., "PLBR: A Semi-Supervised Document Key 
 
 The figure shows the method as the paper presents it. The diagram below shows what this code does.
 
-### This implementation
+### This Implementation
 
-![Training step as implemented in the notebook: inputs, student and EMA teacher, SMBR, the four losses and the update](docs/plbr_architecture.svg)
+The following implementation follows the training procedure defined in the notebook's `train()` function. It illustrates how labelled and unlabelled document batches pass through the Student and EMA Teacher models, followed by SMBR, DBAA, loss computation, and parameter updates.
 
-_One training step of the `full` configuration, drawn from the notebook's `train()` function. Steps 2–4 and the loss sum repeat for each micro-batch of 2 documents, and gradients accumulate until step 6. The teacher is also EMA-updated once per optimizer step, as shown in step 6._
+**Training-step workflow:**
+
+1. **Input Preparation:** Load labelled and unlabelled document batches and generate weak and strong views.
+
+2. **Forward Passes:** The Student processes the training views, while the EMA Teacher generates predictions from the weak view without gradient computation.
+
+3. **SMBR:** Rectify pseudo-labels using the similarity-based refinement procedure.
+
+4. **DBAA:** Apply intra-class and inter-class adaptive alignment.
+
+5. **Loss Computation:** Combine supervised, unsupervised, and DBAA losses.
+
+6. **Optimization and EMA Update:** Accumulate gradients across micro-batches, update Student parameters using Adam, and then update Teacher parameters using EMA.
+
+Steps 2–5 repeat for each micro-batch. Gradients accumulate until the optimizer step, and the EMA Teacher is updated once after each Student optimizer update.
+
+For the complete model architecture and component connections, refer to the **System Architecture** section above.
 
 ## System Architecture
 
