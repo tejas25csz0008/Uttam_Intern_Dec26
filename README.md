@@ -7,7 +7,7 @@
 This is an independent implementation of the paper by Guo et al. (IEEE TKDE, 2024). It is not the authors' code.
 
 > [!IMPORTANT]
-> **Reproduction status.** All paper components are implemented, several through documented reinterpretations. Training curves (10% protocol) and one confusion matrix are shown below. Precision, recall and F1 in `results/` have **not yet been transcribed into or checked against this README**. No claim is made that the paper's results are reproduced. The implementation also trains in **micro-batches of 2 documents**, which changes how some paper components are computed (see [Deviations](#implementation-decisions-and-deviations)).
+> **Reproduction status.** All paper components are implemented, several through documented reinterpretations. Single-seed F1 for the full method is **57.74 (5%)** and **68.14 (10%)**, below the paper's 64.24 and 71.47. The paper's results are not reproduced. No claim is made that the paper's results are reproduced. The implementation also trains in **micro-batches of 2 documents**, which changes how some paper components are computed (see [Deviations](#implementation-decisions-and-deviations)).
 
 ## Contents
 
@@ -282,7 +282,7 @@ PLBR-FUNSD/
 ├── paper/
 │   └── PLBR_Implementation_Report.pdf
 └── results/
-    ├── experiments/                # per-run experiment outputs
+    ├── experiments/                # 12 files: bros_<ratio>pct_<run>_s1.json
     ├── figures/
     │   ├── __results___38_0.png    # loss curves, 10%
     │   └── __results___39_2.png    # confusion matrix, full, 10%
@@ -403,16 +403,75 @@ Ablation at 10% labelled data (Table III):
 
 ### Results from this implementation
 
-**Entity-level scores are pending reconciliation.** The repository keeps them in [`results/results_summary.csv`](results/results_summary.csv) and [`results/experiments/`](results/experiments/). Those file contents were not available when this README was written, and the notebook has no saved cell outputs.
+All values are taken from the 12 per-run JSON files in [`results/experiments/`](results/experiments/) and match [`results/results_summary.csv`](results/results_summary.csv). They are **single-seed (seed 1)** results with BROS, 80 epochs and `micro_batch=2`.
 
-| Run | 5% P / R / F1 | 10% P / R / F1 |
-|---|:-:|:-:|
-| `base` | pending | pending |
-| `smbr` | pending | pending |
-| `intra` | pending | pending |
-| `inter` | pending | pending |
-| `dbaa` | pending | pending |
-| `full` | pending | pending |
+#### Entity-level precision, recall and F1 (test set)
+
+| Run | 5% P | 5% R | 5% F1 | 10% P | 10% R | 10% F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| `base` | 54.56 | 55.06 | 54.81 | 64.28 | 71.87 | 67.86 |
+| `smbr` | 61.92 | 50.30 | 55.51 | 64.57 | 69.87 | 67.12 |
+| `intra` | 55.52 | 55.66 | 55.59 | 63.21 | 71.97 | 67.31 |
+| `inter` | 55.38 | 55.16 | 55.27 | 63.93 | 72.82 | 68.09 |
+| `dbaa` | 57.03 | 55.61 | 56.31 | 64.74 | 73.62 | 68.90 |
+| `full` | 61.78 | 54.20 | 57.74 | 64.90 | 71.72 | 68.14 |
+
+| Run | 5% ΔF1 vs `base` | 10% ΔF1 vs `base` |
+|---|---:|---:|
+| `smbr` | +0.70 | -0.75 |
+| `intra` | +0.78 | -0.56 |
+| `inter` | +0.46 | +0.22 |
+| `dbaa` | +1.50 | +1.04 |
+| `full` | +2.94 | +0.28 |
+
+- At 5%, `full` has the highest F1 (57.74).
+- At 10%, `dbaa` has the highest F1 (68.90). `full` is +0.28 over `base`, and `smbr` and `intra` are below it.
+- With one seed, differences of about a point should not be treated as established component effects.
+
+#### Comparison with the paper (F1)
+
+| Configuration | Labelled | Paper (5-run mean) | This implementation (1 seed) | Difference |
+|---|---|---:|---:|---:|
+| `base` | 10% | 62.18 | 67.86 | +5.68 |
+| `smbr` | 10% | 69.61 | 67.12 | -2.49 |
+| `full` | 5% | 64.24 | 57.74 | -6.50 |
+| `full` | 10% | 71.47 | 68.14 | -3.33 |
+
+The paper's results are **not reproduced**: `full` is lower at both ratios, while `base` is higher than the paper's. The cause has not been isolated. Candidates to test include micro-batching, the D1–D10 choices and seed variance.
+
+#### Entity-level F1 by class
+
+| Run | 5% Header | 5% Question | 5% Answer | 10% Header | 10% Question | 10% Answer |
+|---|---:|---:|---:|---:|---:|---:|
+| `base` | 34.58 | 63.98 | 46.47 | 35.20 | 69.69 | 70.17 |
+| `smbr` | 33.64 | 66.20 | 43.98 | 33.33 | 68.58 | 70.40 |
+| `intra` | 34.78 | 64.76 | 47.94 | 35.82 | 69.32 | 69.52 |
+| `inter` | 34.12 | 64.44 | 47.10 | 36.59 | 69.11 | 71.07 |
+| `dbaa` | 30.70 | 65.31 | 49.09 | 36.98 | 70.29 | 71.86 |
+| `full` | 32.77 | 66.23 | 50.65 | 34.93 | 69.49 | 71.96 |
+
+Header is the weakest class in every run (119 test entities).
+
+#### Word-level and pseudo-label accuracy
+
+| Run | 5% word acc. | 5% pseudo-label acc. | 10% word acc. | 10% pseudo-label acc. |
+|---|---:|---:|---:|---:|
+| `base` | 57.79 | 67.07 | 69.82 | 73.58 |
+| `smbr` | 64.53 | 65.44 | 73.94 | 75.22 |
+| `intra` | 64.16 | 67.83 | 70.71 | 74.86 |
+| `inter` | 57.83 | 67.03 | 69.96 | 73.97 |
+| `dbaa` | 67.24 | 68.40 | 70.16 | 74.52 |
+| `full` | 65.03 | 66.03 | 73.69 | 74.65 |
+
+Pseudo-label accuracy is measured after training, with the final teacher on the unlabelled documents. It is not the accuracy of the labels used during training.
+
+#### SMBR behaviour
+
+Across the four SMBR runs, mean α was about 0.56 and about 34% of Gamma samples were clamped. Eq. 6 changed about 33–36% of pseudo-labels in the first epoch and about 4% on average over training. The rate fell below 1% by epoch 15 and was under 0.05% in the final epoch. No class had zero degree.
+
+At 5%, the SMBR runs (`smbr`, `full`) trade recall for precision relative to `base` and classify far more words as `O`.
+
+---
 
 ### Training curves (10% protocol)
 
@@ -440,6 +499,23 @@ These curves show optimisation behaviour only. Loss values **cannot be used to r
 | Header | 0.63 | Question (0.21) |
 
 These are per-type word-level recalls. They are **not** F1 scores and should not be compared with the paper's F1 values.
+
+#### Diagonal of the confusion matrix for all runs
+
+| Run | Labelled | Header | Question | Answer | Other |
+|---|---|---:|---:|---:|---:|
+| `base` | 5% | 0.51 | 0.57 | 0.94 | 0.28 |
+| `smbr` | 5% | 0.48 | 0.55 | 0.69 | 0.90 |
+| `intra` | 5% | 0.53 | 0.55 | 0.92 | 0.54 |
+| `inter` | 5% | 0.46 | 0.56 | 0.94 | 0.30 |
+| `dbaa` | 5% | 0.53 | 0.56 | 0.88 | 0.71 |
+| `full` | 5% | 0.55 | 0.55 | 0.67 | 0.90 |
+| `base` | 10% | 0.54 | 0.67 | 0.90 | 0.56 |
+| `smbr` | 10% | 0.57 | 0.67 | 0.87 | 0.75 |
+| `intra` | 10% | 0.60 | 0.68 | 0.90 | 0.58 |
+| `inter` | 10% | 0.54 | 0.69 | 0.89 | 0.54 |
+| `dbaa` | 10% | 0.59 | 0.70 | 0.89 | 0.53 |
+| `full` | 10% | 0.63 | 0.68 | 0.89 | 0.70 |
 
 ---
 
@@ -489,7 +565,7 @@ The report (dated 22 December 2026) does not fully match the submitted notebook.
 | Gradient accumulation is not used | `micro_batch = 2` with gradient accumulation |
 | Notebook is `plbr-funsd-bros.ipynb`, 42 cells | `PLBR_FUNSD_Implementation.ipynb` (supplied for this README as `plbr-bros_final_code.ipynb`), 44 cells |
 | Memory probe uses the 8 longest documents | It uses `micro_batch` (2) documents |
-| Never run at paper settings on a GPU | Figures show 80-epoch histories; hardware and run logs are not included |
+| Never run at paper settings on a GPU | All 12 result files record 80 epochs with mixed precision, about 24–25 minutes per run; the GPU model is not recorded |
 | Checkpoints remain under `ckpt/` | The run cell deletes them after each run |
 
 The report's verification checks (BROS reference output, alignment tests, reduced-configuration run) are its own claims. Their logs are not part of the submitted files.
@@ -498,7 +574,7 @@ The report's verification checks (BROS reference output, alignment tests, reduce
 
 ## Limitations
 
-- Scores are not yet reconciled in this README, so agreement with the paper is not assessed.
+- The full method scores below the paper's values, and the cause has not been isolated.
 - Only seed 1 is configured, so there is no variance estimate.
 - Micro-batching changes the statistics used by SMBR and DBAA.
 - D1 is a reconstruction. The authors' actual code may differ.
@@ -510,8 +586,8 @@ The report's verification checks (BROS reference output, alignment tests, reduce
 
 ### Next steps
 
-1. Check `results_summary.csv` against the per-run JSON files and fill in the results table.
-2. Run with `micro_batch=8`, or report micro-batch 2 as a separate variant.
+1. Rerun `base` and `full` with `micro_batch=8` to measure the effect of micro-batching.
+2. Keep micro-batch 2 results labelled as a separate variant.
 3. Add a soft-label control and seeds 2–5.
 4. Record library versions and GPU model.
 
