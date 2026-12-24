@@ -542,4 +542,5 @@ Thanks to the authors of PLBR, BROS, FUNSD and EDA, and to the maintainers of Py
 
 ## Author
 
-Aditya
+Uttam Kumar Singh
+
