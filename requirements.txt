@@ -1,0 +1,7 @@
+numpy
+pandas
+matplotlib
+Pillow
+nltk
+seqeval==1.2.2
+transformers==5.27.1
