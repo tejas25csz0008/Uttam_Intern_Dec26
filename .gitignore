@@ -1,0 +1,95 @@
+
+# ==========================================
+# Python
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ==========================================
+# Jupyter Notebook
+# ==========================================
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+
+# ==========================================
+# Hugging Face cache and downloaded models
+# ==========================================
+.huggingface/
+**/__huggingface_repos__/
+**/models--*/
+**/snapshots/
+**/blobs/
+
+# Model checkpoints and weights
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+
+# ==========================================
+# Experiment temporary files
+# ==========================================
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# ==========================================
+# Training outputs
+# ==========================================
+checkpoints/
+runs/
+wandb/
+tensorboard/
+lightning_logs/
+mlruns/
+
+# ==========================================
+# NLTK downloaded corpora
+# ==========================================
+nltk_data/
+
+# ==========================================
+# Operating system
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# IDE and editor
+# ==========================================
+.vscode/
+.idea/
+
+# ==========================================
+# Environment variables and secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+
+# ==========================================
+# Temporary archives
+# ==========================================
+*.zip
+*.tar
+*.tar.gz
+*.7z
