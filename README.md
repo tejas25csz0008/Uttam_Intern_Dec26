@@ -46,7 +46,7 @@ Document key information extraction (DKIE) normally needs many labelled document
 
 ![Fig. 2 of Guo et al.: the PLBR framework with the SMBR module and DBAA mechanism](docs/paper_fig2_framework.png)
 
-*Reproduced from Fig. 2 of P. Guo et al., "PLBR: A Semi-Supervised Document Key Information Extraction via Pseudo-Labeling Bias Rectification," IEEE TKDE, vol. 36, no. 12, 2024, [doi:10.1109/TKDE.2024.3443928](https://doi.org/10.1109/TKDE.2024.3443928). © 2024 IEEE. This figure is not part of this repository's own work or licence.*
+_Reproduced from Fig. 2 of P. Guo et al., "PLBR: A Semi-Supervised Document Key Information Extraction via Pseudo-Labeling Bias Rectification," IEEE TKDE, vol. 36, no. 12, 2024, [doi:10.1109/TKDE.2024.3443928](https://doi.org/10.1109/TKDE.2024.3443928). © 2024 IEEE. This figure is not part of this repository's own work or licence._
 
 The figure shows the method as the paper presents it. The diagram below shows what this code does.
 
@@ -54,7 +54,18 @@ The figure shows the method as the paper presents it. The diagram below shows wh
 
 ![Training step as implemented in the notebook: inputs, student and EMA teacher, SMBR, the four losses and the update](docs/plbr_architecture.svg)
 
-*One training step of the `full` configuration, drawn from the notebook's `train()` function. Steps 2–4 and the loss sum repeat for each micro-batch of 2 documents, and gradients accumulate until step 6. The teacher is also EMA-updated once per optimizer step, as shown in step 6.*
+_One training step of the `full` configuration, drawn from the notebook's `train()` function. Steps 2–4 and the loss sum repeat for each micro-batch of 2 documents, and gradients accumulate until step 6. The teacher is also EMA-updated once per optimizer step, as shown in step 6._
+
+## System Architecture
+
+The following diagram illustrates the implemented PLBR framework
+using the BROS backbone on the FUNSD dataset.
+
+<p align="center">
+  <img src="docs/plbr_architecture.svg"
+       alt="PLBR architecture on FUNSD using BROS"
+       width="100%">
+</p>
 
 ---
 
@@ -64,24 +75,24 @@ Equation numbers refer to the paper. The formulas below describe **what the code
 
 ### Notation
 
-| Symbol | Meaning |
-|---|---|
-| $C = 7$ | Number of BIO classes |
-| $P$ | Student probabilities on labelled words |
-| $P_w$ | Teacher probabilities on the weak view |
-| $P_s$ | Student probabilities on the strong view |
-| $H_w, H_s$ | Projected features of the weak and strong views |
-| $N$ | Number of aligned words in the current micro-batch |
+| Symbol     | Meaning                                            |
+| ---------- | -------------------------------------------------- |
+| $C = 7$    | Number of BIO classes                              |
+| $P$        | Student probabilities on labelled words            |
+| $P_w$      | Teacher probabilities on the weak view             |
+| $P_s$      | Student probabilities on the strong view           |
+| $H_w, H_s$ | Projected features of the weak and strong views    |
+| $N$        | Number of aligned words in the current micro-batch |
 
 ### Encoder and heads
 
-| Part | Implementation |
-|---|---|
-| Encoder $f$ | `jinho8345/bros-base-uncased`, revision `ca0d062e8f49e031f6eaf32fcc18be47301ce255` |
-| Classifier $p_{cls}$ | Dropout followed by a linear layer, 7 outputs |
-| Projector $g$ | Linear(h, h) → ReLU → Linear(h, 128) |
-| Layout input | Boxes `[x0, y0, x1, y1]` normalised to [0, 1] by page size |
-| Subwords | Only the first subword of each word carries a label and enters the losses |
+| Part                 | Implementation                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| Encoder $f$          | `jinho8345/bros-base-uncased`, revision `ca0d062e8f49e031f6eaf32fcc18be47301ce255` |
+| Classifier $p_{cls}$ | Dropout followed by a linear layer, 7 outputs                                      |
+| Projector $g$        | Linear(h, h) → ReLU → Linear(h, 128)                                               |
+| Layout input         | Boxes `[x0, y0, x1, y1]` normalised to [0, 1] by page size                         |
+| Subwords             | Only the first subword of each word carries a label and enters the losses          |
 
 The visual content of the page image is not used. Images are read only to obtain the page size.
 
@@ -185,22 +196,22 @@ The labelled documents are cycled with reshuffling. No model selection or early 
 
 ### Hyperparameters
 
-| Setting | Value | Source |
-|---|---|---|
-| Optimizer | Adam (coupled weight decay) | Paper |
-| Learning rate / weight decay | 2e-5 / 1e-2 | Paper |
-| Batch size / epochs | 8 / 80 | Paper |
-| Schedule | 15-epoch linear warmup, then cosine | Paper |
-| T, ε, λ, β | 0.05, 0.05, 0.2, 0.6 | Paper |
-| Augmentation fraction | 0.1 | Implementation choice |
-| EMA decay | 0.99 with ramp-up | Implementation choice |
-| Projection size / queue size | 128 / 256 | Implementation choice |
-| Queue pushes | At most 32 per class per micro-batch | Implementation choice |
-| Gradient clipping | 1.0 | Implementation choice |
-| Micro-batch | 2 | Implementation choice |
-| Mixed precision | On for CUDA | Implementation choice |
-| Max length | 512 | BROS limit |
-| Seed | 1 | The paper averages 5 runs |
+| Setting                      | Value                                | Source                    |
+| ---------------------------- | ------------------------------------ | ------------------------- |
+| Optimizer                    | Adam (coupled weight decay)          | Paper                     |
+| Learning rate / weight decay | 2e-5 / 1e-2                          | Paper                     |
+| Batch size / epochs          | 8 / 80                               | Paper                     |
+| Schedule                     | 15-epoch linear warmup, then cosine  | Paper                     |
+| T, ε, λ, β                   | 0.05, 0.05, 0.2, 0.6                 | Paper                     |
+| Augmentation fraction        | 0.1                                  | Implementation choice     |
+| EMA decay                    | 0.99 with ramp-up                    | Implementation choice     |
+| Projection size / queue size | 128 / 256                            | Implementation choice     |
+| Queue pushes                 | At most 32 per class per micro-batch | Implementation choice     |
+| Gradient clipping            | 1.0                                  | Implementation choice     |
+| Micro-batch                  | 2                                    | Implementation choice     |
+| Mixed precision              | On for CUDA                          | Implementation choice     |
+| Max length                   | 512                                  | BROS limit                |
+| Seed                         | 1                                    | The paper averages 5 runs |
 
 ---
 
@@ -208,29 +219,29 @@ The labelled documents are cycled with reshuffling. No model selection or early 
 
 [FUNSD](https://guillaumejaume.github.io/FUNSD/) is a dataset of noisy scanned forms with entities labelled `question`, `answer`, `header` or `other`.
 
-| Property (as recorded in the implementation report) | Train | Test |
-|---|---:|---:|
-| Documents | 149 | 50 |
-| Words after cleaning | 21,888 | 8,707 |
-| Empty-text words dropped | 624 | 266 |
-| Entities dropped (no usable word) | 152 | 62 |
-| Subwords per document (min / median / max) | 49 / 208 / 658 | 45 / 250 / 659 |
+| Property (as recorded in the implementation report) |          Train |           Test |
+| --------------------------------------------------- | -------------: | -------------: |
+| Documents                                           |            149 |             50 |
+| Words after cleaning                                |         21,888 |          8,707 |
+| Empty-text words dropped                            |            624 |            266 |
+| Entities dropped (no usable word)                   |            152 |             62 |
+| Subwords per document (min / median / max)          | 49 / 208 / 658 | 45 / 250 / 659 |
 
 ### Labels
 
-| Entity type | Tags |
-|---|---|
-| Header | `B-HEADER`, `I-HEADER` |
-| Question | `B-QUESTION`, `I-QUESTION` |
-| Answer | `B-ANSWER`, `I-ANSWER` |
-| Other | `O` |
+| Entity type | Tags                       |
+| ----------- | -------------------------- |
+| Header      | `B-HEADER`, `I-HEADER`     |
+| Question    | `B-QUESTION`, `I-QUESTION` |
+| Answer      | `B-ANSWER`, `I-ANSWER`     |
+| Other       | `O`                        |
 
 ### Splits
 
 | Protocol | Labelled | Unlabelled | Steps per epoch |
-|---|---:|---:|---:|
-| 5% | 7 | 142 | 18 |
-| 10% | 15 | 134 | 17 |
+| -------- | -------: | ---------: | --------------: |
+| 5%       |        7 |        142 |              18 |
+| 10%      |       15 |        134 |              17 |
 
 The 5% set is a subset of the 10% set for the same seed, and all ablations share the split. Training views are truncated at 512 tokens. Evaluation uses non-overlapping windows so that long documents are fully scored.
 
@@ -365,14 +376,14 @@ A run whose results JSON already exists is skipped. The file name does not encod
 
 ### Ablation configurations
 
-| Run | SMBR | Intra | Inter | Paper counterpart |
-|---|:-:|:-:|:-:|---|
-| `base` | – | – | – | Table III, n=0 |
-| `smbr` | ✓ | – | – | Table III, n=3 |
-| `intra` | – | ✓ | – | None |
-| `inter` | – | – | ✓ | None |
-| `dbaa` | – | ✓ | ✓ | None |
-| `full` | ✓ | ✓ | ✓ | Table III, n=5 |
+| Run     | SMBR | Intra | Inter | Paper counterpart |
+| ------- | :--: | :---: | :---: | ----------------- |
+| `base`  |  –   |   –   |   –   | Table III, n=0    |
+| `smbr`  |  ✓   |   –   |   –   | Table III, n=3    |
+| `intra` |  –   |   ✓   |   –   | None              |
+| `inter` |  –   |   –   |   ✓   | None              |
+| `dbaa`  |  –   |   ✓   |   ✓   | None              |
+| `full`  |  ✓   |   ✓   |   ✓   | Table III, n=5    |
 
 ### Metrics
 
@@ -384,22 +395,22 @@ A run whose results JSON already exists is skipped. The file name does not encod
 
 BROS on FUNSD, mean ± standard deviation over 5 runs (Table I):
 
-| Method | Labelled data | Precision | Recall | F1 |
-|---|---|---:|---:|---:|
-| Fully supervised | 100% | 81.16 ± 0.33 | 85.02 ± 0.32 | 83.05 ± 0.26 |
-| PLBR | 5% | 60.89 ± 0.18 | 68.23 ± 0.27 | 64.24 ± 0.38 |
-| PLBR | 10% | 72.24 ± 0.15 | 70.97 ± 0.14 | 71.47 ± 0.18 |
+| Method           | Labelled data |    Precision |       Recall |           F1 |
+| ---------------- | ------------- | -----------: | -----------: | -----------: |
+| Fully supervised | 100%          | 81.16 ± 0.33 | 85.02 ± 0.32 | 83.05 ± 0.26 |
+| PLBR             | 5%            | 60.89 ± 0.18 | 68.23 ± 0.27 | 64.24 ± 0.38 |
+| PLBR             | 10%           | 72.24 ± 0.15 | 70.97 ± 0.14 | 71.47 ± 0.18 |
 
 Ablation at 10% labelled data (Table III):
 
-| n | Labelled-unlabelled matrix | Labelled-pseudo matrix | Intra | Inter | F1 |
-|---:|:-:|:-:|:-:|:-:|---:|
-| 0 | | | | | 62.18 |
-| 1 | ✓ | | | | 64.38 |
-| 2 | ✓ | | ✓ | | 66.05 |
-| 3 | ✓ | ✓ | | | 69.61 |
-| 4 | ✓ | ✓ | ✓ | | 70.49 |
-| 5 | ✓ | ✓ | ✓ | ✓ | 71.47 |
+|   n | Labelled-unlabelled matrix | Labelled-pseudo matrix | Intra | Inter |    F1 |
+| --: | :------------------------: | :--------------------: | :---: | :---: | ----: |
+|   0 |                            |                        |       |       | 62.18 |
+|   1 |             ✓              |                        |       |       | 64.38 |
+|   2 |             ✓              |                        |   ✓   |       | 66.05 |
+|   3 |             ✓              |           ✓            |       |       | 69.61 |
+|   4 |             ✓              |           ✓            |   ✓   |       | 70.49 |
+|   5 |             ✓              |           ✓            |   ✓   |   ✓   | 71.47 |
 
 ### Results from this implementation
 
@@ -407,22 +418,22 @@ All values are taken from the 12 per-run JSON files in [`results/experiments/`](
 
 #### Entity-level precision, recall and F1 (test set)
 
-| Run | 5% P | 5% R | 5% F1 | 10% P | 10% R | 10% F1 |
-|---|---:|---:|---:|---:|---:|---:|
-| `base` | 54.56 | 55.06 | 54.81 | 64.28 | 71.87 | 67.86 |
-| `smbr` | 61.92 | 50.30 | 55.51 | 64.57 | 69.87 | 67.12 |
-| `intra` | 55.52 | 55.66 | 55.59 | 63.21 | 71.97 | 67.31 |
-| `inter` | 55.38 | 55.16 | 55.27 | 63.93 | 72.82 | 68.09 |
-| `dbaa` | 57.03 | 55.61 | 56.31 | 64.74 | 73.62 | 68.90 |
-| `full` | 61.78 | 54.20 | 57.74 | 64.90 | 71.72 | 68.14 |
+| Run     |  5% P |  5% R | 5% F1 | 10% P | 10% R | 10% F1 |
+| ------- | ----: | ----: | ----: | ----: | ----: | -----: |
+| `base`  | 54.56 | 55.06 | 54.81 | 64.28 | 71.87 |  67.86 |
+| `smbr`  | 61.92 | 50.30 | 55.51 | 64.57 | 69.87 |  67.12 |
+| `intra` | 55.52 | 55.66 | 55.59 | 63.21 | 71.97 |  67.31 |
+| `inter` | 55.38 | 55.16 | 55.27 | 63.93 | 72.82 |  68.09 |
+| `dbaa`  | 57.03 | 55.61 | 56.31 | 64.74 | 73.62 |  68.90 |
+| `full`  | 61.78 | 54.20 | 57.74 | 64.90 | 71.72 |  68.14 |
 
-| Run | 5% ΔF1 vs `base` | 10% ΔF1 vs `base` |
-|---|---:|---:|
-| `smbr` | +0.70 | -0.75 |
-| `intra` | +0.78 | -0.56 |
-| `inter` | +0.46 | +0.22 |
-| `dbaa` | +1.50 | +1.04 |
-| `full` | +2.94 | +0.28 |
+| Run     | 5% ΔF1 vs `base` | 10% ΔF1 vs `base` |
+| ------- | ---------------: | ----------------: |
+| `smbr`  |            +0.70 |             -0.75 |
+| `intra` |            +0.78 |             -0.56 |
+| `inter` |            +0.46 |             +0.22 |
+| `dbaa`  |            +1.50 |             +1.04 |
+| `full`  |            +2.94 |             +0.28 |
 
 - At 5%, `full` has the highest F1 (57.74).
 - At 10%, `dbaa` has the highest F1 (68.90). `full` is +0.28 over `base`, and `smbr` and `intra` are below it.
@@ -431,37 +442,37 @@ All values are taken from the 12 per-run JSON files in [`results/experiments/`](
 #### Comparison with the paper (F1)
 
 | Configuration | Labelled | Paper (5-run mean) | This implementation (1 seed) | Difference |
-|---|---|---:|---:|---:|
-| `base` | 10% | 62.18 | 67.86 | +5.68 |
-| `smbr` | 10% | 69.61 | 67.12 | -2.49 |
-| `full` | 5% | 64.24 | 57.74 | -6.50 |
-| `full` | 10% | 71.47 | 68.14 | -3.33 |
+| ------------- | -------- | -----------------: | ---------------------------: | ---------: |
+| `base`        | 10%      |              62.18 |                        67.86 |      +5.68 |
+| `smbr`        | 10%      |              69.61 |                        67.12 |      -2.49 |
+| `full`        | 5%       |              64.24 |                        57.74 |      -6.50 |
+| `full`        | 10%      |              71.47 |                        68.14 |      -3.33 |
 
 The paper's results are **not reproduced**: `full` is lower at both ratios, while `base` is higher than the paper's. The cause has not been isolated. Candidates to test include micro-batching, the D1–D10 choices and seed variance.
 
 #### Entity-level F1 by class
 
-| Run | 5% Header | 5% Question | 5% Answer | 10% Header | 10% Question | 10% Answer |
-|---|---:|---:|---:|---:|---:|---:|
-| `base` | 34.58 | 63.98 | 46.47 | 35.20 | 69.69 | 70.17 |
-| `smbr` | 33.64 | 66.20 | 43.98 | 33.33 | 68.58 | 70.40 |
-| `intra` | 34.78 | 64.76 | 47.94 | 35.82 | 69.32 | 69.52 |
-| `inter` | 34.12 | 64.44 | 47.10 | 36.59 | 69.11 | 71.07 |
-| `dbaa` | 30.70 | 65.31 | 49.09 | 36.98 | 70.29 | 71.86 |
-| `full` | 32.77 | 66.23 | 50.65 | 34.93 | 69.49 | 71.96 |
+| Run     | 5% Header | 5% Question | 5% Answer | 10% Header | 10% Question | 10% Answer |
+| ------- | --------: | ----------: | --------: | ---------: | -----------: | ---------: |
+| `base`  |     34.58 |       63.98 |     46.47 |      35.20 |        69.69 |      70.17 |
+| `smbr`  |     33.64 |       66.20 |     43.98 |      33.33 |        68.58 |      70.40 |
+| `intra` |     34.78 |       64.76 |     47.94 |      35.82 |        69.32 |      69.52 |
+| `inter` |     34.12 |       64.44 |     47.10 |      36.59 |        69.11 |      71.07 |
+| `dbaa`  |     30.70 |       65.31 |     49.09 |      36.98 |        70.29 |      71.86 |
+| `full`  |     32.77 |       66.23 |     50.65 |      34.93 |        69.49 |      71.96 |
 
 Header is the weakest class in every run (119 test entities).
 
 #### Word-level and pseudo-label accuracy
 
-| Run | 5% word acc. | 5% pseudo-label acc. | 10% word acc. | 10% pseudo-label acc. |
-|---|---:|---:|---:|---:|
-| `base` | 57.79 | 67.07 | 69.82 | 73.58 |
-| `smbr` | 64.53 | 65.44 | 73.94 | 75.22 |
-| `intra` | 64.16 | 67.83 | 70.71 | 74.86 |
-| `inter` | 57.83 | 67.03 | 69.96 | 73.97 |
-| `dbaa` | 67.24 | 68.40 | 70.16 | 74.52 |
-| `full` | 65.03 | 66.03 | 73.69 | 74.65 |
+| Run     | 5% word acc. | 5% pseudo-label acc. | 10% word acc. | 10% pseudo-label acc. |
+| ------- | -----------: | -------------------: | ------------: | --------------------: |
+| `base`  |        57.79 |                67.07 |         69.82 |                 73.58 |
+| `smbr`  |        64.53 |                65.44 |         73.94 |                 75.22 |
+| `intra` |        64.16 |                67.83 |         70.71 |                 74.86 |
+| `inter` |        57.83 |                67.03 |         69.96 |                 73.97 |
+| `dbaa`  |        67.24 |                68.40 |         70.16 |                 74.52 |
+| `full`  |        65.03 |                66.03 |         73.69 |                 74.65 |
 
 Pseudo-label accuracy is measured after training, with the final teacher on the unlabelled documents. It is not the accuracy of the labels used during training.
 
@@ -477,7 +488,7 @@ At 5%, the SMBR runs (`smbr`, `full`) trade recall for precision relative to `ba
 
 ![Total, unsupervised and DBAA losses over 80 epochs for six ablations](results/figures/__results___38_0.png)
 
-*Figure 1. Training losses from this implementation.*
+_Figure 1. Training losses from this implementation._
 
 - Total loss and $L_{un}$ fall steeply early on and flatten in the later epochs.
 - In the `smbr` and `full` runs, $L_{un}$ starts to drop a few epochs later than in the others.
@@ -489,33 +500,33 @@ These curves show optimisation behaviour only. Loss values **cannot be used to r
 
 ![Row-normalised confusion matrix for full PLBR at 10% labelled data](results/figures/__results___39_2.png)
 
-*Figure 2. Word-level test confusion matrix from this implementation (single seed).*
+_Figure 2. Word-level test confusion matrix from this implementation (single seed)._
 
-| True type | Correct | Largest confusion |
-|---|---:|---|
-| Answer | 0.89 | Other (0.07) |
-| Other | 0.70 | Answer (0.21) |
-| Question | 0.68 | Answer (0.14) and Other (0.14) |
-| Header | 0.63 | Question (0.21) |
+| True type | Correct | Largest confusion              |
+| --------- | ------: | ------------------------------ |
+| Answer    |    0.89 | Other (0.07)                   |
+| Other     |    0.70 | Answer (0.21)                  |
+| Question  |    0.68 | Answer (0.14) and Other (0.14) |
+| Header    |    0.63 | Question (0.21)                |
 
 These are per-type word-level recalls. They are **not** F1 scores and should not be compared with the paper's F1 values.
 
 #### Diagonal of the confusion matrix for all runs
 
-| Run | Labelled | Header | Question | Answer | Other |
-|---|---|---:|---:|---:|---:|
-| `base` | 5% | 0.51 | 0.57 | 0.94 | 0.28 |
-| `smbr` | 5% | 0.48 | 0.55 | 0.69 | 0.90 |
-| `intra` | 5% | 0.53 | 0.55 | 0.92 | 0.54 |
-| `inter` | 5% | 0.46 | 0.56 | 0.94 | 0.30 |
-| `dbaa` | 5% | 0.53 | 0.56 | 0.88 | 0.71 |
-| `full` | 5% | 0.55 | 0.55 | 0.67 | 0.90 |
-| `base` | 10% | 0.54 | 0.67 | 0.90 | 0.56 |
-| `smbr` | 10% | 0.57 | 0.67 | 0.87 | 0.75 |
-| `intra` | 10% | 0.60 | 0.68 | 0.90 | 0.58 |
-| `inter` | 10% | 0.54 | 0.69 | 0.89 | 0.54 |
-| `dbaa` | 10% | 0.59 | 0.70 | 0.89 | 0.53 |
-| `full` | 10% | 0.63 | 0.68 | 0.89 | 0.70 |
+| Run     | Labelled | Header | Question | Answer | Other |
+| ------- | -------- | -----: | -------: | -----: | ----: |
+| `base`  | 5%       |   0.51 |     0.57 |   0.94 |  0.28 |
+| `smbr`  | 5%       |   0.48 |     0.55 |   0.69 |  0.90 |
+| `intra` | 5%       |   0.53 |     0.55 |   0.92 |  0.54 |
+| `inter` | 5%       |   0.46 |     0.56 |   0.94 |  0.30 |
+| `dbaa`  | 5%       |   0.53 |     0.56 |   0.88 |  0.71 |
+| `full`  | 5%       |   0.55 |     0.55 |   0.67 |  0.90 |
+| `base`  | 10%      |   0.54 |     0.67 |   0.90 |  0.56 |
+| `smbr`  | 10%      |   0.57 |     0.67 |   0.87 |  0.75 |
+| `intra` | 10%      |   0.60 |     0.68 |   0.90 |  0.58 |
+| `inter` | 10%      |   0.54 |     0.69 |   0.89 |  0.54 |
+| `dbaa`  | 10%      |   0.59 |     0.70 |   0.89 |  0.53 |
+| `full`  | 10%      |   0.63 |     0.68 |   0.89 |  0.70 |
 
 ---
 
@@ -534,18 +545,18 @@ This is **not equivalent** to computing the method over a batch of 8. It is not 
 
 ### Documented deviations (D1–D10)
 
-| ID | Issue in the paper | Resolution | Switch |
-|---|---|---|---|
-| D1 | Eq. 6 cannot change the argmax of a hard one-hot label | Apply it to soft teacher probabilities | `smbr_soft_guidance` |
-| D2 | A Gamma(0.6, 0.6) sample can exceed 1 | Clamp α to [0, 1] | `alpha_clamp` |
-| D3 | `exp(-sort(S)/ε)` is ambiguous and literal readings invert the intent | Normalised descending rank | `rank_normalize` |
-| D4 | Eqs. 1–2 need equal token counts | Random subsampling to M | – |
-| D5 | Eq. 5 needs a symmetric, zero-diagonal matrix | Symmetrise, zero diagonal, clamp negatives | – |
-| D6 | Eq. 16 note and Fig. 2 disagree on the gradient path | Follow Fig. 2 | – |
-| D7 | Inserted words have no labels | Exclude from losses | – |
-| D8 | Some documents exceed 512 tokens | Truncate in training, window in testing | `max_len` |
-| D9 | Some hyperparameters are unstated | Chosen values listed above | Config fields |
-| D10 | Label granularity and metric type are unstated | 7 BIO tags, entity-level F1 | – |
+| ID  | Issue in the paper                                                    | Resolution                                 | Switch               |
+| --- | --------------------------------------------------------------------- | ------------------------------------------ | -------------------- |
+| D1  | Eq. 6 cannot change the argmax of a hard one-hot label                | Apply it to soft teacher probabilities     | `smbr_soft_guidance` |
+| D2  | A Gamma(0.6, 0.6) sample can exceed 1                                 | Clamp α to [0, 1]                          | `alpha_clamp`        |
+| D3  | `exp(-sort(S)/ε)` is ambiguous and literal readings invert the intent | Normalised descending rank                 | `rank_normalize`     |
+| D4  | Eqs. 1–2 need equal token counts                                      | Random subsampling to M                    | –                    |
+| D5  | Eq. 5 needs a symmetric, zero-diagonal matrix                         | Symmetrise, zero diagonal, clamp negatives | –                    |
+| D6  | Eq. 16 note and Fig. 2 disagree on the gradient path                  | Follow Fig. 2                              | –                    |
+| D7  | Inserted words have no labels                                         | Exclude from losses                        | –                    |
+| D8  | Some documents exceed 512 tokens                                      | Truncate in training, window in testing    | `max_len`            |
+| D9  | Some hyperparameters are unstated                                     | Chosen values listed above                 | Config fields        |
+| D10 | Label granularity and metric type are unstated                        | 7 BIO tags, entity-level F1                | –                    |
 
 The D10 metric choice was inferred by matching the paper's fully supervised rows to published entity-level figures. This notebook does not run a fully supervised baseline.
 
@@ -560,13 +571,13 @@ Two ambiguous points are kept literal, with optional alternatives: `intra_positi
 
 The report (dated 22 December 2026) does not fully match the submitted notebook. **Where they differ, this README follows the notebook.**
 
-| Report says | Notebook or figures show |
-|---|---|
-| Gradient accumulation is not used | `micro_batch = 2` with gradient accumulation |
-| Notebook is `plbr-funsd-bros.ipynb`, 42 cells | `PLBR_FUNSD_Implementation.ipynb` (supplied for this README as `plbr-bros_final_code.ipynb`), 44 cells |
-| Memory probe uses the 8 longest documents | It uses `micro_batch` (2) documents |
-| Never run at paper settings on a GPU | All 12 result files record 80 epochs with mixed precision, about 24–25 minutes per run; the GPU model is not recorded |
-| Checkpoints remain under `ckpt/` | The run cell deletes them after each run |
+| Report says                                   | Notebook or figures show                                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Gradient accumulation is not used             | `micro_batch = 2` with gradient accumulation                                                                          |
+| Notebook is `plbr-funsd-bros.ipynb`, 42 cells | `PLBR_FUNSD_Implementation.ipynb` (supplied for this README as `plbr-bros_final_code.ipynb`), 44 cells                |
+| Memory probe uses the 8 longest documents     | It uses `micro_batch` (2) documents                                                                                   |
+| Never run at paper settings on a GPU          | All 12 result files record 80 epochs with mixed precision, about 24–25 minutes per run; the GPU model is not recorded |
+| Checkpoints remain under `ckpt/`              | The run cell deletes them after each run                                                                              |
 
 The report's verification checks (BROS reference output, alignment tests, reduced-configuration run) are its own claims. Their logs are not part of the submitted files.
 
@@ -610,12 +621,12 @@ The report's verification checks (BROS reference output, alignment tests, reduce
 
 ## References
 
-1. P. Guo, Y. Song, B. Wang, J. Liu, and Q. Zhang, "PLBR: A semi-supervised document key information extraction via pseudo-labeling bias rectification," *IEEE TKDE*, 36(12), 9025–9036, 2024. [DOI](https://doi.org/10.1109/TKDE.2024.3443928)
-2. T. Hong et al., "BROS: A pre-trained language model focusing on text and layout for better key information extraction from documents," *AAAI*, 2022.
-3. G. Jaume, H. K. Ekenel, and J.-P. Thiran, "FUNSD: A dataset for form understanding in noisy scanned documents," *ICDAR Workshops*, 2019.
-4. A. Tarvainen and H. Valpola, "Mean teachers are better role models," *NeurIPS*, 2017.
-5. J. Wei and K. Zou, "EDA: Easy data augmentation techniques for boosting performance on text classification tasks," *EMNLP-IJCNLP*, 2019.
-6. K. Sohn et al., "FixMatch: Simplifying semi-supervised learning with consistency and confidence," *NeurIPS*, 2020.
+1. P. Guo, Y. Song, B. Wang, J. Liu, and Q. Zhang, "PLBR: A semi-supervised document key information extraction via pseudo-labeling bias rectification," _IEEE TKDE_, 36(12), 9025–9036, 2024. [DOI](https://doi.org/10.1109/TKDE.2024.3443928)
+2. T. Hong et al., "BROS: A pre-trained language model focusing on text and layout for better key information extraction from documents," _AAAI_, 2022.
+3. G. Jaume, H. K. Ekenel, and J.-P. Thiran, "FUNSD: A dataset for form understanding in noisy scanned documents," _ICDAR Workshops_, 2019.
+4. A. Tarvainen and H. Valpola, "Mean teachers are better role models," _NeurIPS_, 2017.
+5. J. Wei and K. Zou, "EDA: Easy data augmentation techniques for boosting performance on text classification tasks," _EMNLP-IJCNLP_, 2019.
+6. K. Sohn et al., "FixMatch: Simplifying semi-supervised learning with consistency and confidence," _NeurIPS_, 2020.
 
 ## Acknowledgements
 
@@ -624,4 +635,3 @@ Thanks to the authors of PLBR, BROS, FUNSD and EDA, and to the maintainers of Py
 ## Author
 
 Uttam Kumar Singh
-
