@@ -93,3 +93,11 @@ Desktop.ini
 *.tar
 *.tar.gz
 *.7z
+
+# PyTorch model checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Model artifacts
+*.safetensors
