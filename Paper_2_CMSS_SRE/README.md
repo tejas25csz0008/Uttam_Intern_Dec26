@@ -7,7 +7,7 @@
 ![Dataset](https://img.shields.io/badge/Dataset-FUNSD-2ea44f)
 ![Type](https://img.shields.io/badge/Type-Independent%20reimplementation-lightgrey)
 
-An independent implementation, for FUNSD only, of the method in Guo et al., *Class-Missing Semi-supervised document key information extraction via synergistic refinement estimation*, Information Processing and Management 63 (2026) 104335. Everything runs from one notebook, [`sre-funsd.ipynb`](sre-funsd.ipynb).
+An independent implementation, for FUNSD only, of the method in Guo et al., *Class-Missing Semi-supervised document key information extraction via synergistic refinement estimation*, Information Processing and Management 63 (2026) 104335. The full run is in [`notebooks/sre-funsd.ipynb`](notebooks/sre-funsd.ipynb), the same modules are in [`src/srekit/`](src/srekit/), and the saved results are in [`results/`](results/).
 
 **The setting:** only 5 % of the words of each known class are labeled, and **no HEADER word is ever labeled**. The model still has to find headers.
 
@@ -418,27 +418,29 @@ flowchart TB
 ```text
 Paper_2_CMSS_SRE/
 ├── README.md
-├── sre-funsd.ipynb              # complete implementation and saved outputs
-└── assets/                      # figures exported from the notebook outputs
+├── requirements.txt              # package versions of the saved run
+├── notebooks/
+│   └── sre-funsd.ipynb           # complete implementation and saved outputs
+├── paper/                        # the paper and a download log
+├── src/srekit/
+│   ├── config.py                 # Config, PRESETS, seeding
+│   ├── data.py                   # split, augmentation, windows, alignment
+│   ├── model.py                  # SREModel
+│   ├── metrics.py                # entity and token scores
+│   ├── ppe.py                    # Eqs. 1–7
+│   ├── graph.py                  # Eqs. 8–16
+│   ├── train.py                  # Trainer, checkpoints, diagnostics
+│   ├── checks.py                 # automated gates
+│   ├── experiments.py            # command line, scheduler, tables, plots
+│   └── demo.py                   # Predictor, drawing, Gradio app
+└── results/
+    ├── experiments/              # one JSON per finished run, splits, RESULTS.md, plots
+    ├── figures/                  # curves, confusion matrices, example pages
+    ├── splits/                   # seed 0 split
+    └── __results___files/        # images exported from the notebook
 ```
 
-Running the notebook generates the following (not committed here):
-
-```text
-srekit/
-├── config.py        # Config, PRESETS, seeding
-├── data.py          # split, augmentation, windows, alignment
-├── model.py         # SREModel
-├── metrics.py       # entity and token scores
-├── ppe.py           # Eqs. 1–7
-├── graph.py         # Eqs. 8–16
-├── train.py         # Trainer, checkpoints, diagnostics
-├── checks.py        # automated gates
-├── experiments.py   # command line, scheduler, tables, plots
-└── demo.py          # Predictor, drawing, Gradio app
-sre_results/         # json results, logs, checkpoints, RESULTS.md, plots, examples/
-requirements.txt
-```
+The modules in `src/srekit/` match the `%%writefile` cells of the notebook.
 
 ## Technology stack
 
@@ -459,7 +461,7 @@ Hardware: two NVIDIA Tesla T4 GPUs (14.6 GB each) on Kaggle. The optional demo a
 
 ### Option A: Kaggle (the environment used)
 
-1. Upload `sre-funsd.ipynb`.
+1. Upload `notebooks/sre-funsd.ipynb`.
 2. Set **Accelerator = GPU T4 x2** and **Internet = On**.
 3. Set `RUN_MODE = "smoke"` and choose **Run all**. Smoke scores are meaningless; this only checks that the code runs.
 4. Set `RUN_MODE = "full"`, then **Save Version → Save & Run All (Commit)**.
@@ -474,29 +476,15 @@ This path was not used for the reported results.
 ```bash
 cd Paper_2_CMSS_SRE
 python -m venv .venv && source .venv/bin/activate
-pip install torch==2.11.0 transformers==5.20.2 datasets==4.8.5 tokenizers==0.23.3 \
-    numpy==2.1.3 scipy==1.16.3 scikit-learn==1.6.1 seqeval==1.2.2 nltk==3.9.1 \
-    matplotlib==3.10.0 pillow==13.0.0
-```
-
-Choose the PyTorch build that matches your CUDA version. Then write the `srekit/` package out of the notebook:
-
-```bash
-python - <<'EOF'
-import json, pathlib
-nb = json.load(open("sre-funsd.ipynb", encoding="utf-8"))
-pathlib.Path("srekit").mkdir(exist_ok=True)
-for cell in nb["cells"]:
-    src = "".join(cell["source"])
-    if src.startswith("%%writefile srekit/"):
-        first, body = src.split("\n", 1)
-        pathlib.Path(first.split()[1]).write_text(body + "\n", encoding="utf-8")
-EOF
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu130
+export PYTHONPATH=src
 
 python -c "from srekit import checks; checks.check_maths()"
 ```
 
-Expected: `PASS  Eqs. 1, 3-15, seqeval agreement and header-blind model selection`.
+`requirements.txt` pins the CUDA 13.0 build of PyTorch. For another CUDA version, edit the `torch` line. The commands below assume `PYTHONPATH=src` is still set.
+
+Expected output of the last command: `PASS  Eqs. 1, 3-15, seqeval agreement and header-blind model selection`.
 
 ## Dataset download and preparation
 
@@ -555,7 +543,7 @@ python -m srekit.experiments --run sre --seed 0 --out smoke_results \
 | Projection size | 128 | Unknown posterior cut-off | 0.9 |
 | Mixed precision, gradient checkpointing | On | Feature layer for density rule | 8 |
 
-![Learning-rate schedule](assets/lr_schedule.png)
+![Learning-rate schedule](results/__results___files/__results___30_0.png)
 
 In the timing pass, a supervised epoch took 16 s and an SRE epoch 46 s on one T4, or about 0.41 h and 1.04 h per 80-epoch run including a 15 % margin. The full plan was estimated at 50.8 GPU-hours. The saved session hit its 11-hour limit before finishing the ablations.
 
@@ -620,19 +608,19 @@ Token-level macro F1 (secondary):
 
 **Full SRE**
 
-![SRE training curves](assets/curves_sre_s0.png)
+![SRE training curves](results/figures/curves_sre.png)
 
 <details>
 <summary><b>Curves for the other runs</b></summary>
 
 SimMatch-style baseline:
-![B2 training curves](assets/curves_b2_s0.png)
+![B2 training curves](results/figures/curves_B2.png)
 
 5 % supervised only:
-![B1 training curves](assets/curves_b1_s0.png)
+![B1 training curves](results/figures/curves_B1.png)
 
 Fully supervised:
-![B0 training curves](assets/curves_b0_s0.png)
+![B0 training curves](results/figures/curves_B0.png)
 
 </details>
 
@@ -640,7 +628,8 @@ In the seed 0 SRE plot:
 
 - HEADER pseudo-label recall rises, while precision falls over training, most sharply for `B-HEADER`.
 - The graph loss stays near 5 while the other losses fall to about 0.01 or lower. Even after scaling by β = 0.2 it dominates late training. Whether this hurts has not been tested.
-- DTHR edges have almost the same same-class purity as plain k-NN, and structural calibration is *lower*.
+- DTHR removes very little: at epoch 80 the graphs average about 3,671 edges before it and 3,668 after, with the same same-class share (0.819).
+- Structural calibration lowers the same-class share to 0.790. It is also lower than plain k-NN at the last epoch of the other four seeds.
 
 Final HEADER pseudo-label recall across the five seeds was 0.66 to 0.76. These diagnostics read training gold labels for reporting only.
 
@@ -648,7 +637,7 @@ Final HEADER pseudo-label recall across the five seeds was 0.66 to 0.76. These d
 
 | Full SRE | 5 % supervised only |
 |:-:|:-:|
-| ![SRE confusion matrix](assets/confusion_sre_s0.png) | ![B1 confusion matrix](assets/confusion_b1_s0.png) |
+| ![SRE confusion matrix](results/figures/confusion_sre.png) | ![B1 confusion matrix](results/figures/confusion_B1.png) |
 
 SRE recovers 61 % of `B-HEADER` and 66 % of `I-HEADER` words, but also turns 11 % of `B-QUESTION` words into `B-HEADER`.
 
@@ -691,9 +680,9 @@ All images and predictions below are **real outputs** of the full SRE model (see
 
 ### Stage 1: Input document
 
-Test page 26, a "Media Contact Sheet" form. The model input is the page image plus its words and boxes. The unannotated scan was not saved in the notebook output, so this view carries the **ground-truth** overlay.
+Test page 26, a "Media Contact Sheet" form. The model input is the page image plus its words and boxes. The unannotated scan was not saved, so the **left half** below, with its ground-truth overlay, stands in for it.
 
-<p align="center"><img src="assets/page26_ground_truth.png" alt="Test page 26 with ground-truth annotations" width="520"></p>
+![Test page 26: ground truth on the left, prediction on the right](results/figures/test_page_26.png)
 
 ### Stage 2: OCR and layout information
 
@@ -717,9 +706,7 @@ Refinement (PPE and SR) shapes the weights **during training only**. It does not
 
 ### Stage 4: Key information extraction
 
-<p align="center"><img src="assets/page26_prediction.png" alt="Test page 26 with model predictions" width="520"></p>
-
-Every word on this page is predicted correctly, including the never-labeled header. It is an easy page and is not typical: see the failures below.
+The **right half** of the image in Stage 1 shows the model's prediction. Every word on this page is predicted correctly, including the never-labeled header. It is an easy page and is not typical: see the failures below.
 
 ### Stage 5: Structured output
 
@@ -735,17 +722,12 @@ Real `demo.entities` output for test page 26. The notebook printed only the **fi
 
 ### Ground truth and prediction side by side
 
-<details open>
-<summary><b>Page 26: 100.0 % of words correct</b></summary>
-
-![Test page 26](assets/pred_test_page_26.png)
-
-</details>
+Page 26 (100.0 % of words correct) is shown in Stage 1.
 
 <details>
 <summary><b>Page 24: 80.0 % of words correct (header over-prediction)</b></summary>
 
-![Test page 24](assets/pred_test_page_24.png)
+![Test page 24](results/figures/test_page_24.png)
 
 The list numbers, "SMOKING" and a title block labeled Other are marked as HEADER.
 
@@ -762,7 +744,7 @@ The list numbers, "SMOKING" and a title block labeled Other are marked as HEADER
 <details>
 <summary><b>Page 48: 74.4 % of words correct (dense legal form)</b></summary>
 
-![Test page 48](assets/pred_test_page_48.png)
+![Test page 48](results/figures/test_page_48.png)
 
 ```json
 {
@@ -777,7 +759,7 @@ The list numbers, "SMOKING" and a title block labeled Other are marked as HEADER
 <details>
 <summary><b>Page 33: 35.0 % of words correct (worst page)</b></summary>
 
-![Test page 33](assets/pred_test_page_33.png)
+![Test page 33](results/figures/test_page_33.png)
 
 Long answer rows are read as questions.
 
@@ -802,7 +784,7 @@ flowchart LR
     E --> F["argmax → BIO labels"] --> G["entities / draw"]
 ```
 
-Checkpoints are not stored in this repository. After training `sre` seed 0:
+Checkpoints are not stored in this repository (`*.pt` is git-ignored). After training `sre` seed 0:
 
 ```python
 from srekit import demo, experiments as ex
@@ -826,7 +808,12 @@ Uploaded pages use Tesseract words and boxes, which differ from FUNSD annotation
 - Model and dataset revisions are pinned.
 - `rng_for(...)` derives splits and augmentations from seed, epoch, page and view, so they survive a resume.
 - Each run has a 12-character config hash; resuming with a different config is refused.
-- Results are written as JSON and every table is generated from those files.
+- Results are written as JSON and every table is generated from those files. To rebuild the main table from the committed results:
+
+```bash
+PYTHONPATH=src python -c "from srekit import experiments as ex; print(ex.results_table(ex.load_results('results/experiments')))"
+```
+
 - Checkpoints of the best model are kept only for `sre` and `B0`.
 - Deterministic GPU kernels are not enforced, so expect small numeric differences.
 
