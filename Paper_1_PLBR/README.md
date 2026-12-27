@@ -552,10 +552,10 @@ Side-by-side comparison of **Ground Truth** vs. **PLBR-BROS (EMA Teacher)** pred
 Color legend: **HEADER** (orange), **QUESTION** (blue), **ANSWER** (green), **OTHER** (gray), **Misclassified** (red border).
 
 ### Sample 40 — Purchase Requisition (`87147607`, 16/204 words misclassified, ~92.2% word accuracy)
-![Sample 40 Prediction](bros_10pct_full_s2_demo_sample40.png)
+![Sample 40 Prediction](results/working_fig/bros_10pct_full_s2_demo_sample40.png)
 
 ### Sample 0 — Fax Cover Sheet (Failure Mode: long disclaimer paragraph)
-![Sample 0 Prediction](bros_10pct_full_s2_demo_sample0.png)
+![Sample 0 Prediction](results/working_fig/bros_10pct_full_s2_demo_sample0.png)
 
 ## Implementation decisions and deviations
 
