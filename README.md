@@ -210,6 +210,15 @@ python -m srekit.experiments --run sre --seed 0 --out sre_results
 |---|---|
 | ![PLBR architecture](Paper_1_PLBR/docs/plbr_architecture.svg) | ![PLBR 10% training curves](Paper_1_PLBR/results/figures/__results___38_0.png) |
 
+## Qualitative Results (FUNSD, 10% Labeled Data)
+
+Side-by-side comparison of **Ground Truth** vs. **PLBR-BROS (EMA Teacher)** predictions on the FUNSD test set.  
+Color legend: **HEADER** (orange), **QUESTION** (blue), **ANSWER** (green), **OTHER** (gray), **Misclassified** (red border).
+
+### Sample — Purchase Requisition (`87147607`, 16/204 words misclassified, ~92.2% word accuracy)
+![Sample 40 Prediction](Paper_1_PLBR/results/working_fig/bros_10pct_full_s2_demo_sample40.png)
+
+
 ### Paper 2 — CMSS-SRE Curves & Qualitative Prediction
 | Full SRE Curves (Seed 0) | Test Page 26 (GT vs. Prediction, 100% word acc.) |
 |---|---|
