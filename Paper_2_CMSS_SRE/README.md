@@ -911,4 +911,4 @@ The notebook comments attribute the augmentation rates and contrastive temperatu
 
 ## Implementation and Documentation
 
-**Uttam Kumar Singh
+**Uttam Kumar Singh**
