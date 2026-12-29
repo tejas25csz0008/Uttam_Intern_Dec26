@@ -908,3 +908,7 @@ The notebook comments attribute the augmentation rates and contrastive temperatu
 **Acknowledgements.** Thanks to the paper's authors, the creators of FUNSD, Microsoft for LayoutLMv3, and the maintainers of the open-source libraries used.
 
 **Usage terms.** FUNSD is distributed for non-commercial, research and educational use ([dataset page](https://guillaumejaume.github.io/FUNSD/)); the page images shown here fall under those terms. Check the [LayoutLMv3 model card](https://huggingface.co/microsoft/layoutlmv3-base) for the licence of the weights before any other use.
+
+## Implementation and Documentation
+
+**Uttam Kumar Singh
