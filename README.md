@@ -277,6 +277,6 @@ Key foundational references: [BROS (Hong et al., AAAI 2022)](https://arxiv.org/a
 
 ---
 
-## Author
+## Implementation and Documentation
 
 **Uttam Kumar Singh**
