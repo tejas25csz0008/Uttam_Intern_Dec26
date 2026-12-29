@@ -659,6 +659,6 @@ The report's verification checks (BROS reference output, alignment tests, reduce
 
 Thanks to the authors of PLBR, BROS, FUNSD and EDA, and to the maintainers of PyTorch, Hugging Face Transformers, seqeval, NLTK and WordNet.
 
-## Author
+## Implementation and Documentation
 
 Uttam Kumar Singh
